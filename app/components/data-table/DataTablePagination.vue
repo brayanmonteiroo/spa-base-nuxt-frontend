@@ -7,7 +7,7 @@ const props = defineProps<{
   isLoading?: boolean
 }>()
 
-const pageSizeOptions = [10, 20, 30, 40, 50] as const
+const pageSizeOptions = [10, 20, 30, 40, 50, 100] as const
 
 const selectedCount = computed(
   () => props.table.getFilteredSelectedRowModel().rows.length,

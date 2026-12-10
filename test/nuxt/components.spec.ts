@@ -1,7 +1,9 @@
+import type { Table } from '@tanstack/vue-table'
 import { mountSuspended } from '@nuxt/test-utils/runtime'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { defineComponent, reactive } from 'vue'
 import TablePagination from '~/components/base/TablePagination.vue'
+import DataTablePagination from '~/components/data-table/DataTablePagination.vue'
 import PageShell from '~/components/layout/PageShell.vue'
 import PermissionCatalogFields from '~/components/roles/PermissionCatalogFields.vue'
 import RoleChecklist from '~/components/roles/RoleChecklist.vue'
@@ -94,6 +96,71 @@ describe('componentes de domínio', () => {
       wrapper.findAll('button').every(button => button.attributes('disabled') !== undefined
         || button.element.hasAttribute('disabled')),
     ).toBe(true)
+  })
+
+  it('DataTablePagination expõe per_page até 100 alinhado à API e aplica o tamanho', async () => {
+    const setPageSize = vi.fn()
+    const table = {
+      getFilteredSelectedRowModel: () => ({ rows: [] }),
+      getFilteredRowModel: () => ({ rows: Array.from({ length: 10 }) }),
+      getState: () => ({
+        pagination: { pageIndex: 0, pageSize: 10 },
+      }),
+      getPageCount: () => 3,
+      getCanPreviousPage: () => false,
+      getCanNextPage: () => true,
+      setPageSize,
+      setPageIndex: vi.fn(),
+      previousPage: vi.fn(),
+      nextPage: vi.fn(),
+    } as unknown as Table<unknown>
+
+    const wrapper = await mountSuspended(DataTablePagination, {
+      props: {
+        table,
+        total: 250,
+      },
+      global: {
+        stubs: {
+          Button: true,
+          Icon: true,
+          Select: {
+            props: ['modelValue', 'disabled'],
+            emits: ['update:modelValue'],
+            template: `
+              <div data-testid="page-size-select">
+                <slot />
+                <button
+                  type="button"
+                  data-testid="pick-100"
+                  @click="$emit('update:modelValue', '100')"
+                >
+                  pick
+                </button>
+              </div>
+            `,
+          },
+          SelectTrigger: { template: '<div><slot /></div>' },
+          SelectValue: { template: '<span />' },
+          SelectContent: { template: '<div data-testid="page-size-options"><slot /></div>' },
+          SelectItem: {
+            props: ['value'],
+            template: '<div data-testid="page-size-option" :data-value="value">{{ value }}</div>',
+          },
+        },
+      },
+    })
+
+    expect(wrapper.text()).toContain('250 registro(s)')
+    expect(wrapper.text()).toContain('Página 1 de 3')
+
+    const sizes = wrapper
+      .findAll('[data-testid="page-size-option"]')
+      .map(option => option.attributes('data-value'))
+    expect(sizes).toEqual(['10', '20', '30', '40', '50', '100'])
+
+    await wrapper.get('[data-testid="pick-100"]').trigger('click')
+    expect(setPageSize).toHaveBeenCalledWith(100)
   })
 
   it('RoleChecklist marca no checkbox os perfis já vindos do modelo', async () => {
