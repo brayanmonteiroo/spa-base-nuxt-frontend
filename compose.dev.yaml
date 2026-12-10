@@ -1,0 +1,33 @@
+name: spa-base-nuxt
+
+services:
+  nuxt:
+    container_name: spa-base-nuxt-dev
+    build:
+      context: .
+      dockerfile: ./docker/development/Dockerfile
+    ports:
+      - '9020:9020'
+    environment:
+      - NUXT_PUBLIC_API_URL=http://localhost:8097
+      - NUXT_HOST=0.0.0.0
+      - NUXT_PORT=9020
+    volumes:
+      - .:/app
+      - nuxt_node_modules:/app/node_modules
+      - nuxt_nuxt_dir:/app/.nuxt
+    develop:
+      watch:
+        - path: ./app
+          target: /app/app
+          action: sync
+        - path: ./package.json
+          target: /app/package.json
+          action: restart
+        - path: ./nuxt.config.ts
+          target: /app/nuxt.config.ts
+          action: restart
+
+volumes:
+  nuxt_node_modules:
+  nuxt_nuxt_dir:
