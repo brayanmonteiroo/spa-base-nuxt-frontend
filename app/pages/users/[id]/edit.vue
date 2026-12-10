@@ -25,17 +25,12 @@ const form = reactive({
   roles: [] as string[],
 })
 
-function toggleRole(role: string, checked: boolean) {
-  if (checked) {
-    if (!form.roles.includes(role)) {
-      form.roles.push(role)
-    }
+async function onSubmit() {
+  if (form.roles.length === 0) {
+    toast.error('Selecione ao menos um perfil.')
     return
   }
-  form.roles = form.roles.filter(item => item !== role)
-}
 
-async function onSubmit() {
   isSubmitting.value = true
   try {
     const payload = {
@@ -86,12 +81,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-2xl flex-col gap-4">
-    <h2 class="text-2xl font-bold tracking-tight">
-      Editar usuário #{{ userId }}
-    </h2>
-    <Card v-if="!isLoading">
-      <CardContent class="grid gap-4 pt-6">
+  <LayoutPageShell :title="`Editar usuário #${userId}`">
+    <Card v-if="!isLoading" class="w-full">
+      <CardContent class="grid gap-4 pt-6 md:grid-cols-2">
         <div class="grid gap-2">
           <Label for="name">Nome</Label>
           <Input id="name" v-model="form.name" />
@@ -100,7 +92,7 @@ onMounted(async () => {
           <Label for="email">E-mail</Label>
           <Input id="email" v-model="form.email" type="email" />
         </div>
-        <label class="flex items-center gap-2 text-sm">
+        <label class="flex items-center gap-2 text-sm md:col-span-2">
           <Checkbox v-model:checked="changePassword" />
           Alterar senha
         </label>
@@ -117,22 +109,13 @@ onMounted(async () => {
             />
           </div>
         </template>
-        <div class="grid gap-2">
+        <div class="grid gap-2 md:col-span-2">
           <Label>Perfis</Label>
-          <label
-            v-for="option in roleOptions"
-            :key="option.value"
-            class="flex items-center gap-2 text-sm"
-          >
-            <Checkbox
-              :checked="form.roles.includes(option.value)"
-              @update:checked="(checked: boolean | 'indeterminate') => toggleRole(option.value, checked === true)"
-            />
-            {{ option.label }}
-          </label>
+          <RolesRoleChecklist v-model="form.roles" :options="roleOptions" />
         </div>
-        <div class="flex gap-2">
+        <div class="flex gap-2 md:col-span-2">
           <Button :disabled="isSubmitting" @click="onSubmit">
+            <Icon name="i-lucide-check" class="size-4" />
             Salvar
           </Button>
           <Button variant="outline" as-child>
@@ -146,5 +129,5 @@ onMounted(async () => {
     <p v-else class="text-sm text-muted-foreground">
       Carregando…
     </p>
-  </div>
+  </LayoutPageShell>
 </template>

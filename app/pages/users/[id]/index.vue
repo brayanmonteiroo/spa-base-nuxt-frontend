@@ -32,32 +32,40 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-2xl flex-col gap-4">
-    <div class="flex items-center justify-between gap-2">
-      <h2 class="text-2xl font-bold tracking-tight">
-        Usuário #{{ userId }}
-      </h2>
+  <LayoutPageShell :title="`Usuário #${userId}`">
+    <template #actions>
       <Button
         v-if="auth.can(Permission.UsersUpdate)"
         variant="outline"
         as-child
       >
         <NuxtLink :to="`/users/${userId}/edit`">
+          <Icon name="i-lucide-pencil" class="size-4" />
           Editar
         </NuxtLink>
       </Button>
-    </div>
-    <Card>
-      <CardContent class="grid gap-3 pt-6 text-sm">
-        <p v-if="isLoading">
+      <Button variant="outline" as-child>
+        <NuxtLink to="/users">
+          Voltar
+        </NuxtLink>
+      </Button>
+    </template>
+
+    <Card class="w-full">
+      <CardContent class="grid gap-3 pt-6 text-sm md:grid-cols-2">
+        <p v-if="isLoading" class="md:col-span-2">
           Carregando…
         </p>
         <template v-else-if="user">
-          <div><span class="text-muted-foreground">Nome:</span> {{ user.name }}</div>
-          <div><span class="text-muted-foreground">E-mail:</span> {{ user.email }}</div>
+          <div>
+            <span class="text-muted-foreground">Nome:</span> {{ user.name }}
+          </div>
+          <div>
+            <span class="text-muted-foreground">E-mail:</span> {{ user.email }}
+          </div>
           <div>
             <span class="text-muted-foreground">Perfis:</span>
-            {{ user.roles.join(", ") || "—" }}
+            {{ user.roles.join(', ') || '—' }}
           </div>
           <div>
             <span class="text-muted-foreground">Permissões:</span>
@@ -66,10 +74,5 @@ onMounted(async () => {
         </template>
       </CardContent>
     </Card>
-    <Button variant="outline" as-child class="w-fit">
-      <NuxtLink to="/users">
-        Voltar
-      </NuxtLink>
-    </Button>
-  </div>
+  </LayoutPageShell>
 </template>

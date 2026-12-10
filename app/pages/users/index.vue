@@ -93,17 +93,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-2xl font-bold tracking-tight">
-        Usuários
-      </h2>
+  <LayoutPageShell title="Usuários">
+    <template #actions>
       <Button v-if="auth.can(Permission.UsersCreate)" as-child>
         <NuxtLink to="/users/create">
+          <Icon name="i-lucide-plus" class="size-4" />
           Novo usuário
         </NuxtLink>
       </Button>
-    </div>
+    </template>
 
     <div class="flex flex-wrap gap-2">
       <Input
@@ -148,68 +146,82 @@ onMounted(async () => {
           loadUsers();
         "
       >
+        <Icon name="i-lucide-filter" class="size-4" />
         Filtrar
       </Button>
     </div>
 
-    <Card>
+    <Card class="overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>ID</TableHead>
+            <TableHead class="w-16 pl-4">
+              ID
+            </TableHead>
             <TableHead>Nome</TableHead>
             <TableHead>E-mail</TableHead>
             <TableHead>Perfis</TableHead>
-            <TableHead class="text-right">
+            <TableHead class="pr-4 text-right">
               Ações
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="isLoading">
-            <TableCell colspan="5">
+            <TableCell colspan="5" class="pl-4">
               Carregando…
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="5">
+            <TableCell colspan="5" class="pl-4">
               Nenhum usuário encontrado.
             </TableCell>
           </TableRow>
           <TableRow v-for="user in rows" :key="user.id">
-            <TableCell>{{ user.id }}</TableCell>
+            <TableCell class="pl-4">
+              {{ user.id }}
+            </TableCell>
             <TableCell>{{ user.name }}</TableCell>
             <TableCell>{{ user.email }}</TableCell>
-            <TableCell>{{ user.roles.join(", ") || "—" }}</TableCell>
-            <TableCell class="space-x-2 text-right">
-              <Button
-                v-if="auth.can(Permission.UsersShow)"
-                variant="ghost"
-                size="sm"
-                as-child
-              >
-                <NuxtLink :to="`/users/${user.id}`">
-                  Ver
-                </NuxtLink>
-              </Button>
-              <Button
-                v-if="auth.can(Permission.UsersUpdate)"
-                variant="ghost"
-                size="sm"
-                as-child
-              >
-                <NuxtLink :to="`/users/${user.id}/edit`">
-                  Editar
-                </NuxtLink>
-              </Button>
-              <Button
-                v-if="auth.can(Permission.UsersDelete)"
-                variant="ghost"
-                size="sm"
-                @click="requestDelete(user)"
-              >
-                Excluir
-              </Button>
+            <TableCell>{{ user.roles.join(', ') || '—' }}</TableCell>
+            <TableCell class="pr-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1">
+                <Button
+                  v-if="auth.can(Permission.UsersShow)"
+                  variant="ghost"
+                  size="icon"
+                  class="size-8"
+                  as-child
+                >
+                  <NuxtLink :to="`/users/${user.id}`" title="Ver">
+                    <Icon name="i-lucide-eye" class="size-4" />
+                    <span class="sr-only">Ver</span>
+                  </NuxtLink>
+                </Button>
+                <Button
+                  v-if="auth.can(Permission.UsersUpdate)"
+                  variant="ghost"
+                  size="icon"
+                  class="size-8"
+                  as-child
+                >
+                  <NuxtLink :to="`/users/${user.id}/edit`" title="Editar">
+                    <Icon name="i-lucide-pencil" class="size-4" />
+                    <span class="sr-only">Editar</span>
+                  </NuxtLink>
+                </Button>
+                <Button
+                  v-if="auth.can(Permission.UsersDelete)"
+                  variant="ghost"
+                  size="icon"
+                  class="size-8 text-destructive"
+                  title="Excluir"
+                  @click="requestDelete(user)"
+                >
+                  <Icon name="i-lucide-trash-2" class="size-4" />
+                  <span class="sr-only">Excluir</span>
+                </Button>
+              </div>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -239,32 +251,17 @@ onMounted(async () => {
       </AlertDialogContent>
     </AlertDialog>
 
-    <div class="flex items-center justify-between text-sm text-muted-foreground">
-      <span>{{ total }} registro(s)</span>
-      <div class="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="page <= 1 || isLoading"
-          @click="
-            page -= 1;
-            loadUsers();
-          "
-        >
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="page >= lastPage || isLoading"
-          @click="
-            page += 1;
-            loadUsers();
-          "
-        >
-          Próxima
-        </Button>
-      </div>
-    </div>
-  </div>
+    <BaseTablePagination
+      :page="page"
+      :last-page="lastPage"
+      :total="total"
+      :is-loading="isLoading"
+      @update:page="
+        value => {
+          page = value
+          loadUsers()
+        }
+      "
+    />
+  </LayoutPageShell>
 </template>

@@ -61,13 +61,10 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="mx-auto flex max-w-3xl flex-col gap-4">
-    <h2 class="text-2xl font-bold tracking-tight">
-      Editar perfil #{{ roleId }}
-    </h2>
-    <Card v-if="!isLoading">
+  <LayoutPageShell :title="`Editar perfil #${roleId}`">
+    <Card v-if="!isLoading" class="w-full">
       <CardContent class="grid gap-4 pt-6">
-        <div class="grid gap-2">
+        <div class="grid max-w-xl gap-2">
           <Label for="name">Nome</Label>
           <Input id="name" v-model="form.name" />
         </div>
@@ -77,6 +74,7 @@ onMounted(async () => {
         />
         <div class="flex gap-2">
           <Button :disabled="isSubmitting" @click="onSubmit">
+            <Icon name="i-lucide-check" class="size-4" />
             Salvar
           </Button>
           <Button variant="outline" as-child>
@@ -90,5 +88,5 @@ onMounted(async () => {
     <p v-else class="text-sm text-muted-foreground">
       Carregando…
     </p>
-  </div>
+  </LayoutPageShell>
 </template>

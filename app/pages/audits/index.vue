@@ -71,11 +71,7 @@ onMounted(loadAudits)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <h2 class="text-2xl font-bold tracking-tight">
-      Auditoria
-    </h2>
-
+  <LayoutPageShell title="Auditoria">
     <div class="flex flex-wrap gap-2">
       <Select
         :model-value="event ?? 'all'"
@@ -102,33 +98,37 @@ onMounted(loadAudits)
       </Select>
     </div>
 
-    <Card>
+    <Card class="overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>ID</TableHead>
+            <TableHead class="w-16 pl-4">
+              ID
+            </TableHead>
             <TableHead>Quando</TableHead>
             <TableHead>Evento</TableHead>
             <TableHead>Registro</TableHead>
             <TableHead>Usuário</TableHead>
-            <TableHead class="text-right">
+            <TableHead class="pr-4 text-right">
               Ações
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="isLoading">
-            <TableCell colspan="6">
+            <TableCell colspan="6" class="pl-4">
               Carregando…
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="6">
+            <TableCell colspan="6" class="pl-4">
               Nenhuma auditoria encontrada.
             </TableCell>
           </TableRow>
           <TableRow v-for="row in rows" :key="row.id">
-            <TableCell>{{ row.id }}</TableCell>
+            <TableCell class="pl-4">
+              {{ row.id }}
+            </TableCell>
             <TableCell>{{ row.created_at }}</TableCell>
             <TableCell>{{ row.event_label || row.event }}</TableCell>
             <TableCell>
@@ -136,10 +136,17 @@ onMounted(loadAudits)
                 row.auditable_id
               }}
             </TableCell>
-            <TableCell>{{ row.user?.name || "—" }}</TableCell>
-            <TableCell class="text-right">
-              <Button variant="ghost" size="sm" @click="openDetail(row.id)">
-                Detalhe
+            <TableCell>{{ row.user?.name || '—' }}</TableCell>
+            <TableCell class="pr-4 text-right">
+              <Button
+                variant="ghost"
+                size="icon"
+                class="size-8"
+                title="Detalhe"
+                @click="openDetail(row.id)"
+              >
+                <Icon name="i-lucide-eye" class="size-4" />
+                <span class="sr-only">Detalhe</span>
               </Button>
             </TableCell>
           </TableRow>
@@ -147,33 +154,18 @@ onMounted(loadAudits)
       </Table>
     </Card>
 
-    <div class="flex items-center justify-between text-sm text-muted-foreground">
-      <span>{{ total }} registro(s)</span>
-      <div class="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="page <= 1 || isLoading"
-          @click="
-            page -= 1;
-            loadAudits();
-          "
-        >
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="page >= lastPage || isLoading"
-          @click="
-            page += 1;
-            loadAudits();
-          "
-        >
-          Próxima
-        </Button>
-      </div>
-    </div>
+    <BaseTablePagination
+      :page="page"
+      :last-page="lastPage"
+      :total="total"
+      :is-loading="isLoading"
+      @update:page="
+        value => {
+          page = value
+          loadAudits()
+        }
+      "
+    />
 
     <Dialog v-model:open="detailOpen">
       <DialogContent class="max-w-2xl">
@@ -207,5 +199,5 @@ onMounted(loadAudits)
         </div>
       </DialogContent>
     </Dialog>
-  </div>
+  </LayoutPageShell>
 </template>

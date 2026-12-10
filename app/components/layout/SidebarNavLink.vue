@@ -16,19 +16,23 @@ const { setOpenMobile } = useSidebar()
 <template>
   <SidebarMenu>
     <SidebarMenuItem>
-      <SidebarMenuButton as-child :tooltip="item.title" :size="size" :data-active="item.link === $route.path">
+      <SidebarMenuButton
+        as-child
+        :tooltip="item.title"
+        :size="size"
+        :data-active="item.link === $route.path"
+      >
         <NuxtLink :to="item.link" @click="setOpenMobile(false)">
-          <Icon :name="item.icon || ''" />
-          <span>{{ item.title }}</span>
-          <span v-if="item.new" class="rounded-md bg-[#adfa1d] px-1.5 py-0.5 text-xs text-black leading-none no-underline group-hover:no-underline">
-            New
+          <Icon
+            v-if="item.icon"
+            :name="item.icon"
+            class="size-4 shrink-0"
+          />
+          <span class="truncate group-data-[collapsible=icon]:hidden">
+            {{ item.title }}
           </span>
         </NuxtLink>
       </SidebarMenuButton>
     </SidebarMenuItem>
   </SidebarMenu>
 </template>
-
-<style scoped>
-
-</style>

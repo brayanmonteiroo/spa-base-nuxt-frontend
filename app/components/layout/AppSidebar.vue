@@ -30,31 +30,21 @@ const visibleMenu = computed(() =>
     .filter(group => group.items.length > 0),
 )
 
-const teams = [
-  {
-    name: 'SPA Base',
-    logo: 'i-lucide-layout-dashboard',
-    plan: 'Admin',
-  },
-]
-
 const user = computed(() => ({
   name: auth.user?.name ?? 'Usuário',
   email: auth.user?.email ?? '',
   avatar: '',
 }))
-
-const { sidebar } = useAppSettings()
 </script>
 
 <template>
   <Sidebar
-    :collapsible="sidebar?.collapsible"
-    :side="sidebar?.side"
-    :variant="sidebar?.variant"
+    collapsible="icon"
+    side="left"
+    variant="inset"
   >
     <SidebarHeader>
-      <LayoutSidebarNavHeader :teams="teams" />
+      <LayoutSidebarNavHeader />
     </SidebarHeader>
     <SidebarContent>
       <SidebarGroup
@@ -81,7 +71,7 @@ const { sidebar } = useAppSettings()
         />
       </SidebarGroup>
     </SidebarContent>
-    <SidebarFooter>
+    <SidebarFooter class="group-data-[collapsible=icon]:overflow-hidden">
       <LayoutSidebarNavFooter :user="user" />
     </SidebarFooter>
     <SidebarRail />

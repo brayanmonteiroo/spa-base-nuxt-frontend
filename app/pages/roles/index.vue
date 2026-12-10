@@ -74,17 +74,15 @@ onMounted(loadRoles)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <h2 class="text-2xl font-bold tracking-tight">
-        Perfis
-      </h2>
+  <LayoutPageShell title="Perfis">
+    <template #actions>
       <Button v-if="auth.can(Permission.RolesCreate)" as-child>
         <NuxtLink to="/roles/create">
+          <Icon name="i-lucide-plus" class="size-4" />
           Novo perfil
         </NuxtLink>
       </Button>
-    </div>
+    </template>
 
     <div class="flex flex-wrap gap-2">
       <Input
@@ -103,68 +101,82 @@ onMounted(loadRoles)
           loadRoles();
         "
       >
+        <Icon name="i-lucide-filter" class="size-4" />
         Filtrar
       </Button>
     </div>
 
-    <Card>
+    <Card class="overflow-hidden">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>ID</TableHead>
+            <TableHead class="w-16 pl-4">
+              ID
+            </TableHead>
             <TableHead>Nome</TableHead>
             <TableHead>Permissões</TableHead>
             <TableHead>Usuários</TableHead>
-            <TableHead class="text-right">
+            <TableHead class="pr-4 text-right">
               Ações
             </TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           <TableRow v-if="isLoading">
-            <TableCell colspan="5">
+            <TableCell colspan="5" class="pl-4">
               Carregando…
             </TableCell>
           </TableRow>
           <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="5">
+            <TableCell colspan="5" class="pl-4">
               Nenhum perfil encontrado.
             </TableCell>
           </TableRow>
           <TableRow v-for="role in rows" :key="role.id">
-            <TableCell>{{ role.id }}</TableCell>
+            <TableCell class="pl-4">
+              {{ role.id }}
+            </TableCell>
             <TableCell>{{ role.name }}</TableCell>
             <TableCell>{{ role.permissions.length }}</TableCell>
             <TableCell>{{ role.users_count }}</TableCell>
-            <TableCell class="space-x-2 text-right">
-              <Button
-                v-if="auth.can(Permission.RolesShow)"
-                variant="ghost"
-                size="sm"
-                as-child
-              >
-                <NuxtLink :to="`/roles/${role.id}`">
-                  Ver
-                </NuxtLink>
-              </Button>
-              <Button
-                v-if="auth.can(Permission.RolesUpdate)"
-                variant="ghost"
-                size="sm"
-                as-child
-              >
-                <NuxtLink :to="`/roles/${role.id}/edit`">
-                  Editar
-                </NuxtLink>
-              </Button>
-              <Button
-                v-if="auth.can(Permission.RolesDelete)"
-                variant="ghost"
-                size="sm"
-                @click="requestDelete(role)"
-              >
-                Excluir
-              </Button>
+            <TableCell class="pr-4 text-right">
+              <div class="inline-flex items-center justify-end gap-1">
+                <Button
+                  v-if="auth.can(Permission.RolesShow)"
+                  variant="ghost"
+                  size="icon"
+                  class="size-8"
+                  as-child
+                >
+                  <NuxtLink :to="`/roles/${role.id}`" title="Ver">
+                    <Icon name="i-lucide-eye" class="size-4" />
+                    <span class="sr-only">Ver</span>
+                  </NuxtLink>
+                </Button>
+                <Button
+                  v-if="auth.can(Permission.RolesUpdate)"
+                  variant="ghost"
+                  size="icon"
+                  class="size-8"
+                  as-child
+                >
+                  <NuxtLink :to="`/roles/${role.id}/edit`" title="Editar">
+                    <Icon name="i-lucide-pencil" class="size-4" />
+                    <span class="sr-only">Editar</span>
+                  </NuxtLink>
+                </Button>
+                <Button
+                  v-if="auth.can(Permission.RolesDelete)"
+                  variant="ghost"
+                  size="icon"
+                  class="size-8 text-destructive"
+                  title="Excluir"
+                  @click="requestDelete(role)"
+                >
+                  <Icon name="i-lucide-trash-2" class="size-4" />
+                  <span class="sr-only">Excluir</span>
+                </Button>
+              </div>
             </TableCell>
           </TableRow>
         </TableBody>
@@ -194,32 +206,17 @@ onMounted(loadRoles)
       </AlertDialogContent>
     </AlertDialog>
 
-    <div class="flex items-center justify-between text-sm text-muted-foreground">
-      <span>{{ total }} registro(s)</span>
-      <div class="flex gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="page <= 1 || isLoading"
-          @click="
-            page -= 1;
-            loadRoles();
-          "
-        >
-          Anterior
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          :disabled="page >= lastPage || isLoading"
-          @click="
-            page += 1;
-            loadRoles();
-          "
-        >
-          Próxima
-        </Button>
-      </div>
-    </div>
-  </div>
+    <BaseTablePagination
+      :page="page"
+      :last-page="lastPage"
+      :total="total"
+      :is-loading="isLoading"
+      @update:page="
+        value => {
+          page = value
+          loadRoles()
+        }
+      "
+    />
+  </LayoutPageShell>
 </template>

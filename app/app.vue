@@ -46,11 +46,12 @@ const dir = computed(() =>
         <NuxtLayout>
           <NuxtPage />
         </NuxtLayout>
-
-        <AppSettings />
       </div>
 
-      <Toaster :theme="(colorMode.preference as any) || 'system'" />
+      <Toaster
+        position="top-center"
+        :theme="(colorMode.preference as any) || 'system'"
+      />
     </ConfigProvider>
   </Body>
 </template>

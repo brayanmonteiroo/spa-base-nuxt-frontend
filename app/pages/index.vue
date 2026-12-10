@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import type { DashboardStats } from '~/types/api'
+import type {
+  DashboardSeriesPoint,
+  DashboardSeriesRange,
+  DashboardStats,
+} from '~/types/api'
 import { toast } from 'vue-sonner'
-import { fetchDashboardStats } from '~/services/dashboard'
+import {
+  fetchDashboardSeries,
+  fetchDashboardStats,
+} from '~/services/dashboard'
 import { getApiErrorMessage } from '~/utils/api-error'
 import { Permission } from '~/utils/permissions'
 
@@ -12,6 +19,12 @@ definePageMeta({
 
 const auth = useAuthStore()
 const isLoading = ref(true)
+const isSeriesLoading = ref(false)
+const usersRange = ref<DashboardSeriesRange>('30d')
+const auditsRange = ref<DashboardSeriesRange>('30d')
+const usersSeries = ref<DashboardSeriesPoint[]>([])
+const auditsSeries = ref<DashboardSeriesPoint[]>([])
+
 const stats = ref<DashboardStats>({
   users: 0,
   roles: 0,
@@ -62,6 +75,40 @@ function openCard(to: string, permission: string) {
   void navigateTo(to)
 }
 
+async function loadSeries(
+  target: 'users' | 'audits',
+  range: DashboardSeriesRange,
+) {
+  if (!auth.can(Permission.DashboardCards)) {
+    return
+  }
+
+  isSeriesLoading.value = true
+  try {
+    const response = await fetchDashboardSeries(range)
+    if (target === 'users') {
+      usersSeries.value = response.data
+    }
+    else {
+      auditsSeries.value = response.data
+    }
+  }
+  catch (error) {
+    toast.error(getApiErrorMessage(error, 'Falha ao carregar gráficos.'))
+  }
+  finally {
+    isSeriesLoading.value = false
+  }
+}
+
+watch(usersRange, (range) => {
+  void loadSeries('users', range)
+})
+
+watch(auditsRange, (range) => {
+  void loadSeries('audits', range)
+})
+
 onMounted(async () => {
   if (!auth.can(Permission.DashboardCards)) {
     isLoading.value = false
@@ -69,7 +116,13 @@ onMounted(async () => {
   }
 
   try {
-    stats.value = await fetchDashboardStats()
+    const [statsData, seriesData] = await Promise.all([
+      fetchDashboardStats(),
+      fetchDashboardSeries(usersRange.value),
+    ])
+    stats.value = statsData
+    usersSeries.value = seriesData.data
+    auditsSeries.value = seriesData.data
   }
   catch (error) {
     toast.error(getApiErrorMessage(error, 'Falha ao carregar o painel.'))
@@ -81,13 +134,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="flex w-full flex-col gap-4">
-    <div class="flex items-center justify-between gap-2">
-      <h2 class="text-2xl font-bold tracking-tight">
-        Painel
-      </h2>
-    </div>
-
+  <LayoutPageShell title="Painel">
     <p
       v-if="!auth.can(Permission.DashboardCards)"
       class="text-sm text-muted-foreground"
@@ -95,25 +142,50 @@ onMounted(async () => {
       Você não tem permissão para ver os cards do painel.
     </p>
 
-    <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Card
-        v-for="card in cards"
-        :key="card.key"
-        class="cursor-pointer transition-colors hover:bg-muted/40"
-        @click="openCard(card.to, card.permission)"
-      >
-        <CardHeader class="flex flex-row items-center justify-between pb-2">
-          <CardTitle class="text-sm font-medium">
-            {{ card.label }}
-          </CardTitle>
-          <Icon :name="card.icon" class="size-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div class="text-2xl font-bold">
-            {{ isLoading ? "…" : card.value }}
-          </div>
-        </CardContent>
-      </Card>
-    </div>
-  </div>
+    <template v-else>
+      <div class="flex flex-col gap-4">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card
+            v-for="card in cards"
+            :key="card.key"
+            class="cursor-pointer transition-colors hover:bg-muted/40"
+            @click="openCard(card.to, card.permission)"
+          >
+            <CardHeader class="flex flex-row items-center justify-between pb-2">
+              <CardTitle class="text-sm font-medium">
+                {{ card.label }}
+              </CardTitle>
+              <Icon :name="card.icon" class="size-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div class="text-2xl font-bold">
+                {{ isLoading ? '…' : card.value }}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div class="grid gap-4 xl:grid-cols-2">
+          <DashboardSeriesChartCard
+            v-model:time-range="usersRange"
+            title="Usuários cadastrados"
+            description="Cadastros por dia"
+            category="users"
+            category-label="Usuários"
+            :data="usersSeries"
+            :is-loading="isLoading || isSeriesLoading"
+          />
+          <DashboardSeriesChartCard
+            v-model:time-range="auditsRange"
+            title="Auditorias"
+            description="Eventos por dia"
+            category="audits"
+            category-label="Auditorias"
+            :data="auditsSeries"
+            :is-loading="isLoading || isSeriesLoading"
+          />
+        </div>
+      </div>
+    </template>
+  </LayoutPageShell>
 </template>

@@ -2,18 +2,27 @@
 const route = useRoute()
 
 function setLinks() {
+  const labels: Record<string, string> = {
+    users: 'Usuários',
+    roles: 'Perfis',
+    audits: 'Auditoria',
+    create: 'Novo',
+    edit: 'Editar',
+  }
+
   if (route.fullPath === '/') {
-    return [{ title: 'Home', href: '/' }]
+    return [{ title: 'Painel', href: '/' }]
   }
 
   const segments = route.fullPath.split('/').filter(item => item !== '')
 
   const breadcrumbs = segments.map((item, index) => {
-    const str = item.replace(/-/g, ' ')
-    const title = str
-      .split(' ')
-      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(' ')
+    const title = labels[item]
+      ?? item
+        .replace(/-/g, ' ')
+        .split(' ')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+        .join(' ')
 
     return {
       title,
@@ -21,7 +30,7 @@ function setLinks() {
     }
   })
 
-  return [{ title: 'Home', href: '/' }, ...breadcrumbs]
+  return [{ title: 'Painel', href: '/' }, ...breadcrumbs]
 }
 
 const links = ref<{
@@ -43,7 +52,8 @@ watch(() => route.fullPath, (val) => {
       <Separator orientation="vertical" />
       <BaseBreadcrumbCustom :links="links" />
     </div>
-    <div class="ml-auto">
+    <div class="ml-auto flex items-center gap-2">
+      <DarkToggle />
       <slot />
     </div>
   </header>

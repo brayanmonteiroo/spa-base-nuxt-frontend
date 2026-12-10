@@ -3,7 +3,7 @@ import { Permission } from '~/utils/permissions'
 
 export const navMenu: NavMenu[] = [
   {
-    heading: 'Administração',
+    heading: 'Visão geral',
     items: [
       {
         title: 'Painel',
@@ -11,6 +11,11 @@ export const navMenu: NavMenu[] = [
         link: '/',
         permission: Permission.DashboardSidebar,
       },
+    ],
+  },
+  {
+    heading: 'Administração',
+    items: [
       {
         title: 'Usuários',
         icon: 'i-lucide-users',

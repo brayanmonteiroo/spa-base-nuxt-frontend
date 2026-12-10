@@ -3,14 +3,16 @@ import type { ComponentFieldBindingObject } from 'vee-validate'
 import type { HTMLAttributes } from 'vue'
 import { cn } from '~/lib/utils'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   class?: HTMLAttributes['class']
   disabled?: boolean
   componentField?: ComponentFieldBindingObject<any>
   autocomplete?: string
   modelValue?: string
   placeholder?: string
-}>()
+}>(), {
+  placeholder: 'Digite sua senha',
+})
 
 const showModal = useModel(props, 'modelValue')
 
@@ -23,7 +25,7 @@ const showPassword = ref(false)
       v-model="showModal"
       :type="showPassword ? 'text' : 'password'"
       :class="cn('pr-10', props?.class)"
-      :placeholder="props?.placeholder ? props.placeholder : 'Enter your password'"
+      :placeholder="placeholder"
       :disabled="props?.disabled"
       :autocomplete="props?.autocomplete"
       v-bind="props?.componentField"
@@ -34,6 +36,7 @@ const showPassword = ref(false)
       size="icon"
       class="absolute right-0 top-0 h-full px-2 py-2 hover:bg-transparent"
       :disabled="props?.disabled"
+      :aria-label="showPassword ? 'Ocultar senha' : 'Mostrar senha'"
       @click="showPassword = !showPassword"
     >
       <Icon
@@ -42,9 +45,14 @@ const showPassword = ref(false)
         class="size-4"
         aria-hidden="true"
       />
-      <Icon v-else name="i-lucide-eye-off" class="size-4" aria-hidden="true" />
+      <Icon
+        v-else
+        name="i-lucide-eye-off"
+        class="size-4"
+        aria-hidden="true"
+      />
       <span class="sr-only">
-        {{ showPassword ? "Show password" : "Hide password" }}
+        {{ showPassword ? 'Ocultar senha' : 'Mostrar senha' }}
       </span>
     </Button>
   </div>

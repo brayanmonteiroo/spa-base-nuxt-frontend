@@ -11,9 +11,9 @@ const customDefu = createDefu((obj, key, value) => {
 
 const defaultAppSettings: AppSettings = {
   sidebar: {
-    collapsible: 'offcanvas',
+    collapsible: 'icon',
     side: 'left',
-    variant: 'sidebar',
+    variant: 'inset',
   },
   theme: {
     color: 'default',

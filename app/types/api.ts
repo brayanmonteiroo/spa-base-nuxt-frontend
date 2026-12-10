@@ -37,6 +37,20 @@ export interface DashboardStats {
   audits_today: number
 }
 
+export type DashboardSeriesRange = '7d' | '30d' | '90d'
+
+export interface DashboardSeriesPoint {
+  date: string
+  users: number
+  audits: number
+}
+
+export interface DashboardSeriesMeta {
+  range: DashboardSeriesRange
+  from: string
+  to: string
+}
+
 export interface AuditUserRef {
   id: number
   name: string
