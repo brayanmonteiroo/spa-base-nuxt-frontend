@@ -1,0 +1,31 @@
+---
+description: Testes do Nuxt devem garantir conformidade com as funcionalidades da API Laravel
+alwaysApply: true
+---
+
+# Conformidade front ↔ API
+
+Este admin Nuxt consome a API Sanctum do Laravel. Em qualquer mudança de comportamento (página, componente, service, store, middleware), **pense em testes antes de dar a feature por pronta**.
+
+## Obrigatório
+
+- Toda capacidade da API que a UI expõe precisa de teste no front que prove o fluxo: dados chegam, bindings/UI refletem o estado, ações disparam o service certo, erros/toasts/redirects relevantes.
+- Não basta o service mockado “chamar a URL”. Cubra o que o usuário vê e faz (checks marcados, lista preenchida, submit, permissão bloqueando ação, etc.).
+- Ao adicionar ou alterar endpoint no backend usado por este app, atualize ou crie o espelho de teste aqui.
+- Rode `pnpm run ci:check` (via Docker do projeto) antes de commit/push.
+
+## Não precisa de teste novo
+
+- Copy, estilo, layout puro sem mudança de comportamento.
+
+## Superfície da API a manter coberta
+
+Auth: login, logout, user, forgot/reset password.  
+Admin: dashboard stats/series, users CRUD, roles CRUD + catálogo de permissões, audits list/show.  
+App: middleware de auth/guest/permission, menu por permissão, mensagens de erro da API.
+
+## Como escrever
+
+- Siga os padrões já em `test/nuxt/` e `test/unit/` (Vitest + `@nuxt/test-utils`).
+- Stub de Checkbox/UI deve respeitar o contrato real da lib (ex.: `modelValue` no Reka UI) — stub genérico que esconde binding quebrado é proibido.
+- Prefira fluxos que montam o comportamento da página (form + services mockados) a só assertar implementação interna.
