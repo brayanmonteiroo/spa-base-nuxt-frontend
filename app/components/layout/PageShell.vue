@@ -29,8 +29,6 @@ defineProps<{
       </div>
     </div>
 
-    <div class="min-w-0 w-full">
-      <slot />
-    </div>
+    <slot />
   </div>
 </template>

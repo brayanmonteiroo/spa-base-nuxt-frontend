@@ -143,48 +143,46 @@ onMounted(async () => {
     </p>
 
     <template v-else>
-      <div class="flex flex-col gap-4">
-        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card
-            v-for="card in cards"
-            :key="card.key"
-            class="cursor-pointer transition-colors hover:bg-muted/40"
-            @click="openCard(card.to, card.permission)"
-          >
-            <CardHeader class="flex flex-row items-center justify-between pb-2">
-              <CardTitle class="text-sm font-medium">
-                {{ card.label }}
-              </CardTitle>
-              <Icon :name="card.icon" class="size-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div class="text-2xl font-bold">
-                {{ isLoading ? '…' : card.value }}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+      <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card
+          v-for="card in cards"
+          :key="card.key"
+          class="cursor-pointer transition-colors hover:bg-muted/40"
+          @click="openCard(card.to, card.permission)"
+        >
+          <CardHeader class="flex flex-row items-center justify-between pb-2">
+            <CardTitle class="text-sm font-medium">
+              {{ card.label }}
+            </CardTitle>
+            <Icon :name="card.icon" class="size-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div class="text-2xl font-bold">
+              {{ isLoading ? '…' : card.value }}
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
-        <div class="grid gap-4 xl:grid-cols-2">
-          <DashboardSeriesChartCard
-            v-model:time-range="usersRange"
-            title="Usuários cadastrados"
-            description="Cadastros por dia"
-            category="users"
-            category-label="Usuários"
-            :data="usersSeries"
-            :is-loading="isLoading || isSeriesLoading"
-          />
-          <DashboardSeriesChartCard
-            v-model:time-range="auditsRange"
-            title="Auditorias"
-            description="Eventos por dia"
-            category="audits"
-            category-label="Auditorias"
-            :data="auditsSeries"
-            :is-loading="isLoading || isSeriesLoading"
-          />
-        </div>
+      <div class="grid gap-4 xl:grid-cols-2">
+        <DashboardSeriesChartCard
+          v-model:time-range="usersRange"
+          title="Usuários cadastrados"
+          description="Cadastros por dia"
+          category="users"
+          category-label="Usuários"
+          :data="usersSeries"
+          :is-loading="isLoading || isSeriesLoading"
+        />
+        <DashboardSeriesChartCard
+          v-model:time-range="auditsRange"
+          title="Auditorias"
+          description="Eventos por dia"
+          category="audits"
+          category-label="Auditorias"
+          :data="auditsSeries"
+          :is-loading="isLoading || isSeriesLoading"
+        />
       </div>
     </template>
   </LayoutPageShell>
