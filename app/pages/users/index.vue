@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import type { ColumnDef } from '@tanstack/vue-table'
 import type { ListedUser } from '~/types/api'
 import { toast } from 'vue-sonner'
+import DataTableColumnHeader from '~/components/data-table/DataTableColumnHeader.vue'
+import DataTableRowActions from '~/components/data-table/DataTableRowActions.vue'
 import { fetchRoles } from '~/services/roles'
 import { deleteUser, fetchUsers } from '~/services/users'
 import { getApiErrorMessage } from '~/utils/api-error'
@@ -13,15 +16,30 @@ definePageMeta({
 
 const auth = useAuthStore()
 const rows = ref<ListedUser[]>([])
-const isLoading = ref(false)
-const page = ref(1)
-const lastPage = ref(1)
-const total = ref(0)
 const q = ref('')
 const role = ref<string | undefined>()
 const roleOptions = ref<{ label: string, value: string }[]>([])
 const pendingDelete = ref<ListedUser | null>(null)
 const isDeleting = ref(false)
+
+const {
+  pageIndex,
+  pageSize,
+  pageCount,
+  totalRows,
+  isLoading,
+  sorting,
+  sort,
+  direction,
+  page,
+  setMeta,
+  onPageIndexUpdate,
+  onPageSizeUpdate,
+  onSortingUpdate,
+} = useServerDataTable({
+  defaultSort: 'id',
+  defaultDirection: 'asc',
+})
 
 async function loadRoles() {
   try {
@@ -41,16 +59,14 @@ async function loadUsers() {
   try {
     const response = await fetchUsers({
       page: page.value,
-      per_page: 10,
-      sort: 'id',
-      direction: 'asc',
+      per_page: pageSize.value,
+      sort: sort.value,
+      direction: direction.value,
       q: q.value,
       role: role.value,
     })
     rows.value = response.data
-    page.value = response.meta.current_page
-    lastPage.value = response.meta.last_page
-    total.value = response.meta.total
+    setMeta(response.meta)
   }
   catch (error) {
     toast.error(getApiErrorMessage(error, 'Falha ao listar usuários.'))
@@ -87,13 +103,132 @@ async function confirmDelete() {
   }
 }
 
+const appliedQ = ref('')
+const appliedRole = ref<string | undefined>()
+
+const hasActiveFilters = computed(
+  () =>
+    appliedQ.value !== ''
+    || appliedRole.value !== undefined
+    || q.value.trim() !== ''
+    || role.value !== undefined,
+)
+
+function applyFilters() {
+  appliedQ.value = q.value.trim()
+  appliedRole.value = role.value
+
+  if (pageIndex.value === 0) {
+    void loadUsers()
+    return
+  }
+  pageIndex.value = 0
+}
+
+function clearFilters() {
+  q.value = ''
+  role.value = undefined
+  appliedQ.value = ''
+  appliedRole.value = undefined
+  applyFilters()
+}
+
+function userActions(user: ListedUser) {
+  const items = []
+
+  if (auth.can(Permission.UsersShow)) {
+    items.push({
+      label: 'Ver',
+      icon: 'i-lucide-eye',
+      to: `/users/${user.id}`,
+    })
+  }
+  if (auth.can(Permission.UsersUpdate)) {
+    items.push({
+      label: 'Editar',
+      icon: 'i-lucide-pencil',
+      to: `/users/${user.id}/edit`,
+    })
+  }
+  if (auth.can(Permission.UsersDelete)) {
+    items.push({
+      label: 'Excluir',
+      icon: 'i-lucide-trash-2',
+      destructive: true,
+      onSelect: () => requestDelete(user),
+    })
+  }
+
+  return items
+}
+
+const columns = computed<ColumnDef<ListedUser>[]>(() => [
+  {
+    accessorKey: 'id',
+    header: ({ column }) =>
+      h(DataTableColumnHeader, { column, title: 'ID' }),
+    cell: ({ row }) =>
+      h('div', { class: 'w-12 font-medium' }, String(row.getValue('id'))),
+    enableHiding: false,
+  },
+  {
+    accessorKey: 'name',
+    header: ({ column }) =>
+      h(DataTableColumnHeader, { column, title: 'Nome' }),
+    cell: ({ row }) =>
+      h(
+        'span',
+        { class: 'max-w-[280px] truncate font-medium' },
+        row.getValue('name'),
+      ),
+  },
+  {
+    accessorKey: 'email',
+    header: ({ column }) =>
+      h(DataTableColumnHeader, { column, title: 'E-mail' }),
+    cell: ({ row }) =>
+      h(
+        'span',
+        { class: 'max-w-[320px] truncate' },
+        row.getValue('email'),
+      ),
+  },
+  {
+    id: 'roles',
+    accessorFn: row => row.roles.join(', '),
+    header: () => 'Perfis',
+    cell: ({ row }) =>
+      h(
+        'span',
+        { class: 'text-muted-foreground' },
+        row.original.roles.join(', ') || '—',
+      ),
+    enableSorting: false,
+  },
+  {
+    id: 'actions',
+    enableSorting: false,
+    enableHiding: false,
+    meta: { class: 'w-[1%] whitespace-nowrap text-right' },
+    cell: ({ row }) =>
+      h(DataTableRowActions, { items: userActions(row.original) }),
+  },
+])
+
+watch([pageIndex, pageSize, sorting], () => {
+  void loadUsers()
+})
+
 onMounted(async () => {
   await Promise.all([loadRoles(), loadUsers()])
 })
 </script>
 
 <template>
-  <LayoutPageShell title="Usuários">
+  <LayoutPageShell
+    title="Usuários"
+    description="Gerencie contas e perfis de acesso."
+  >
     <template #actions>
       <Button v-if="auth.can(Permission.UsersCreate)" as-child>
         <NuxtLink to="/users/create">
@@ -103,130 +238,69 @@ onMounted(async () => {
       </Button>
     </template>
 
-    <div class="flex flex-wrap gap-2">
-      <Input
-        v-model="q"
-        class="max-w-xs"
-        placeholder="Buscar por nome ou e-mail"
-        @keyup.enter="
-          page = 1;
-          loadUsers();
-        "
-      />
-      <Select
-        :model-value="role ?? 'all'"
-        @update:model-value="
-          value => {
-            role = value === 'all' ? undefined : String(value);
-            page = 1;
-            loadUsers();
-          }
-        "
-      >
-        <SelectTrigger class="w-48">
-          <SelectValue placeholder="Perfil" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">
-            Todos os perfis
-          </SelectItem>
-          <SelectItem
-            v-for="option in roleOptions"
-            :key="option.value"
-            :value="option.value"
+    <DataTable
+      :columns="columns"
+      :data="rows"
+      :page-count="pageCount"
+      :page-index="pageIndex"
+      :page-size="pageSize"
+      :sorting="sorting"
+      :is-loading="isLoading"
+      :total-rows="totalRows"
+      empty-text="Nenhum usuário encontrado."
+      @update:page-index="onPageIndexUpdate"
+      @update:page-size="onPageSizeUpdate"
+      @update:sorting="onSortingUpdate"
+    >
+      <template #toolbar>
+        <div class="flex flex-1 flex-wrap items-center gap-2">
+          <Input
+            v-model="q"
+            class="h-8 w-[220px] lg:w-[280px]"
+            placeholder="Filtrar usuários…"
+            @keyup.enter="applyFilters"
+          />
+          <Select
+            :model-value="role ?? 'all'"
+            @update:model-value="
+              value => {
+                role = value === 'all' ? undefined : String(value)
+                applyFilters()
+              }
+            "
           >
-            {{ option.label }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-      <Button
-        variant="secondary"
-        @click="
-          page = 1;
-          loadUsers();
-        "
-      >
-        <Icon name="i-lucide-filter" class="size-4" />
-        Filtrar
-      </Button>
-    </div>
-
-    <Card class="overflow-hidden">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-16 pl-4">
-              ID
-            </TableHead>
-            <TableHead>Nome</TableHead>
-            <TableHead>E-mail</TableHead>
-            <TableHead>Perfis</TableHead>
-            <TableHead class="pr-4 text-right">
-              Ações
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow v-if="isLoading">
-            <TableCell colspan="5" class="pl-4">
-              Carregando…
-            </TableCell>
-          </TableRow>
-          <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="5" class="pl-4">
-              Nenhum usuário encontrado.
-            </TableCell>
-          </TableRow>
-          <TableRow v-for="user in rows" :key="user.id">
-            <TableCell class="pl-4">
-              {{ user.id }}
-            </TableCell>
-            <TableCell>{{ user.name }}</TableCell>
-            <TableCell>{{ user.email }}</TableCell>
-            <TableCell>{{ user.roles.join(', ') || '—' }}</TableCell>
-            <TableCell class="pr-4 text-right">
-              <div class="inline-flex items-center justify-end gap-1">
-                <Button
-                  v-if="auth.can(Permission.UsersShow)"
-                  variant="ghost"
-                  size="icon"
-                  class="size-8"
-                  as-child
-                >
-                  <NuxtLink :to="`/users/${user.id}`" title="Ver">
-                    <Icon name="i-lucide-eye" class="size-4" />
-                    <span class="sr-only">Ver</span>
-                  </NuxtLink>
-                </Button>
-                <Button
-                  v-if="auth.can(Permission.UsersUpdate)"
-                  variant="ghost"
-                  size="icon"
-                  class="size-8"
-                  as-child
-                >
-                  <NuxtLink :to="`/users/${user.id}/edit`" title="Editar">
-                    <Icon name="i-lucide-pencil" class="size-4" />
-                    <span class="sr-only">Editar</span>
-                  </NuxtLink>
-                </Button>
-                <Button
-                  v-if="auth.can(Permission.UsersDelete)"
-                  variant="ghost"
-                  size="icon"
-                  class="size-8 text-destructive"
-                  title="Excluir"
-                  @click="requestDelete(user)"
-                >
-                  <Icon name="i-lucide-trash-2" class="size-4" />
-                  <span class="sr-only">Excluir</span>
-                </Button>
-              </div>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </Card>
+            <SelectTrigger class="h-8 w-[180px]">
+              <SelectValue placeholder="Perfil" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                Todos os perfis
+              </SelectItem>
+              <SelectItem
+                v-for="option in roleOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <Button
+            variant="secondary"
+            size="sm"
+            class="h-8"
+            @click="applyFilters"
+          >
+            <Icon name="i-lucide-filter" class="size-4" />
+            Filtrar
+          </Button>
+          <DataTableFilterClear
+            :visible="hasActiveFilters"
+            @clear="clearFilters"
+          />
+        </div>
+      </template>
+    </DataTable>
 
     <AlertDialog
       :open="pendingDelete !== null"
@@ -250,18 +324,5 @@ onMounted(async () => {
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-
-    <BaseTablePagination
-      :page="page"
-      :last-page="lastPage"
-      :total="total"
-      :is-loading="isLoading"
-      @update:page="
-        value => {
-          page = value
-          loadUsers()
-        }
-      "
-    />
   </LayoutPageShell>
 </template>

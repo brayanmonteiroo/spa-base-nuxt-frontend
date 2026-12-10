@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import type { ColumnDef } from '@tanstack/vue-table'
 import type { AuditDetail, AuditEntry } from '~/types/api'
 import { toast } from 'vue-sonner'
+import DataTableColumnHeader from '~/components/data-table/DataTableColumnHeader.vue'
+import DataTableRowActions from '~/components/data-table/DataTableRowActions.vue'
 import { fetchAudit, fetchAudits } from '~/services/audits'
 import { getApiErrorMessage } from '~/utils/api-error'
+import { formatDateTime } from '~/utils/datetime'
 import { Permission } from '~/utils/permissions'
 
 definePageMeta({
@@ -11,14 +15,29 @@ definePageMeta({
 })
 
 const rows = ref<AuditEntry[]>([])
-const isLoading = ref(false)
-const page = ref(1)
-const lastPage = ref(1)
-const total = ref(0)
 const event = ref<string | undefined>()
 const detail = ref<AuditDetail | null>(null)
 const detailOpen = ref(false)
 const detailLoading = ref(false)
+
+const {
+  pageIndex,
+  pageSize,
+  pageCount,
+  totalRows,
+  isLoading,
+  sorting,
+  sort,
+  direction,
+  page,
+  setMeta,
+  onPageIndexUpdate,
+  onPageSizeUpdate,
+  onSortingUpdate,
+} = useServerDataTable({
+  defaultSort: 'created_at',
+  defaultDirection: 'desc',
+})
 
 const eventOptions = [
   { label: 'Todos', value: 'all' },
@@ -35,13 +54,13 @@ async function loadAudits() {
   try {
     const response = await fetchAudits({
       page: page.value,
-      per_page: 10,
+      per_page: pageSize.value,
+      sort: sort.value,
+      direction: direction.value,
       event: event.value,
     })
     rows.value = response.data
-    page.value = response.meta.current_page
-    lastPage.value = response.meta.last_page
-    total.value = response.meta.total
+    setMeta(response.meta)
   }
   catch (error) {
     toast.error(getApiErrorMessage(error, 'Falha ao listar auditorias.'))
@@ -67,105 +86,139 @@ async function openDetail(id: number) {
   }
 }
 
+const appliedEvent = ref<string | undefined>()
+
+const hasActiveFilters = computed(
+  () => appliedEvent.value !== undefined || event.value !== undefined,
+)
+
+function applyFilters() {
+  appliedEvent.value = event.value
+
+  if (pageIndex.value === 0) {
+    void loadAudits()
+    return
+  }
+  pageIndex.value = 0
+}
+
+function clearFilters() {
+  event.value = undefined
+  appliedEvent.value = undefined
+  applyFilters()
+}
+
+const columns = computed<ColumnDef<AuditEntry>[]>(() => [
+  {
+    accessorKey: 'id',
+    header: ({ column }) =>
+      h(DataTableColumnHeader, { column, title: 'ID' }),
+    cell: ({ row }) =>
+      h('div', { class: 'w-12 font-medium' }, String(row.getValue('id'))),
+    enableHiding: false,
+  },
+  {
+    accessorKey: 'created_at',
+    header: ({ column }) =>
+      h(DataTableColumnHeader, { column, title: 'Quando' }),
+    cell: ({ row }) => formatDateTime(row.original.created_at),
+  },
+  {
+    accessorKey: 'event',
+    header: ({ column }) =>
+      h(DataTableColumnHeader, { column, title: 'Evento' }),
+    cell: ({ row }) => row.original.event_label || row.original.event,
+  },
+  {
+    id: 'record',
+    header: () => 'Registro',
+    cell: ({ row }) =>
+      `${row.original.auditable_label || row.original.auditable_type} #${row.original.auditable_id}`,
+    enableSorting: false,
+  },
+  {
+    id: 'user',
+    header: () => 'Usuário',
+    cell: ({ row }) => row.original.user?.name || '—',
+    enableSorting: false,
+  },
+  {
+    id: 'actions',
+    enableSorting: false,
+    enableHiding: false,
+    meta: { class: 'w-[1%] whitespace-nowrap text-right' },
+    cell: ({ row }) =>
+      h(DataTableRowActions, {
+        items: [
+          {
+            label: 'Detalhe',
+            icon: 'i-lucide-eye',
+            onSelect: () => {
+              void openDetail(row.original.id)
+            },
+          },
+        ],
+      }),
+  },
+])
+
+watch([pageIndex, pageSize, sorting], () => {
+  void loadAudits()
+})
+
 onMounted(loadAudits)
 </script>
 
 <template>
-  <LayoutPageShell title="Auditoria">
-    <div class="flex flex-wrap gap-2">
-      <Select
-        :model-value="event ?? 'all'"
-        @update:model-value="
-          value => {
-            event = value === 'all' ? undefined : String(value);
-            page = 1;
-            loadAudits();
-          }
-        "
-      >
-        <SelectTrigger class="w-56">
-          <SelectValue placeholder="Evento" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="option in eventOptions"
-            :key="option.value"
-            :value="option.value"
-          >
-            {{ option.label }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-
-    <Card class="overflow-hidden">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead class="w-16 pl-4">
-              ID
-            </TableHead>
-            <TableHead>Quando</TableHead>
-            <TableHead>Evento</TableHead>
-            <TableHead>Registro</TableHead>
-            <TableHead>Usuário</TableHead>
-            <TableHead class="pr-4 text-right">
-              Ações
-            </TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          <TableRow v-if="isLoading">
-            <TableCell colspan="6" class="pl-4">
-              Carregando…
-            </TableCell>
-          </TableRow>
-          <TableRow v-else-if="rows.length === 0">
-            <TableCell colspan="6" class="pl-4">
-              Nenhuma auditoria encontrada.
-            </TableCell>
-          </TableRow>
-          <TableRow v-for="row in rows" :key="row.id">
-            <TableCell class="pl-4">
-              {{ row.id }}
-            </TableCell>
-            <TableCell>{{ row.created_at }}</TableCell>
-            <TableCell>{{ row.event_label || row.event }}</TableCell>
-            <TableCell>
-              {{ row.auditable_label || row.auditable_type }} #{{
-                row.auditable_id
-              }}
-            </TableCell>
-            <TableCell>{{ row.user?.name || '—' }}</TableCell>
-            <TableCell class="pr-4 text-right">
-              <Button
-                variant="ghost"
-                size="icon"
-                class="size-8"
-                title="Detalhe"
-                @click="openDetail(row.id)"
-              >
-                <Icon name="i-lucide-eye" class="size-4" />
-                <span class="sr-only">Detalhe</span>
-              </Button>
-            </TableCell>
-          </TableRow>
-        </TableBody>
-      </Table>
-    </Card>
-
-    <BaseTablePagination
-      :page="page"
-      :last-page="lastPage"
-      :total="total"
+  <LayoutPageShell
+    title="Auditoria"
+    description="Histórico de alterações nos registros do sistema."
+  >
+    <DataTable
+      :columns="columns"
+      :data="rows"
+      :page-count="pageCount"
+      :page-index="pageIndex"
+      :page-size="pageSize"
+      :sorting="sorting"
       :is-loading="isLoading"
-      @update:page="
-        value => {
-          page = value
-          loadAudits()
-        }
-      "
-    />
+      :total-rows="totalRows"
+      empty-text="Nenhuma auditoria encontrada."
+      @update:page-index="onPageIndexUpdate"
+      @update:page-size="onPageSizeUpdate"
+      @update:sorting="onSortingUpdate"
+    >
+      <template #toolbar>
+        <div class="flex flex-1 flex-wrap items-center gap-2">
+          <Select
+            :model-value="event ?? 'all'"
+            @update:model-value="
+              value => {
+                event = value === 'all' ? undefined : String(value)
+                applyFilters()
+              }
+            "
+          >
+            <SelectTrigger class="h-8 w-[220px]">
+              <SelectValue placeholder="Evento" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem
+                v-for="option in eventOptions"
+                :key="option.value"
+                :value="option.value"
+              >
+                {{ option.label }}
+              </SelectItem>
+            </SelectContent>
+          </Select>
+          <DataTableFilterClear
+            :visible="hasActiveFilters"
+            @clear="clearFilters"
+          />
+        </div>
+      </template>
+    </DataTable>
 
     <Dialog v-model:open="detailOpen">
       <DialogContent class="max-w-2xl">
@@ -176,6 +229,7 @@ onMounted(loadAudits)
           Carregando…
         </div>
         <div v-else-if="detail" class="grid gap-3 text-sm">
+          <div>Quando: {{ formatDateTime(detail.created_at) }}</div>
           <div>Evento: {{ detail.event_label || detail.event }}</div>
           <div>IP: {{ detail.ip_address || "—" }}</div>
           <div>URL: {{ detail.url || "—" }}</div>
@@ -184,17 +238,25 @@ onMounted(loadAudits)
             <p class="mb-1 font-medium">
               Antes
             </p>
-            <pre class="overflow-auto rounded bg-muted p-2 text-xs">{{
-              JSON.stringify(detail.old_values, null, 2)
-            }}</pre>
+            <pre
+              v-if="detail.old_values && Object.keys(detail.old_values).length > 0"
+              class="overflow-auto rounded bg-muted p-2 text-xs"
+            >{{ JSON.stringify(detail.old_values, null, 2) }}</pre>
+            <p v-else class="text-muted-foreground">
+              Sem alterações registradas.
+            </p>
           </div>
           <div>
             <p class="mb-1 font-medium">
               Depois
             </p>
-            <pre class="overflow-auto rounded bg-muted p-2 text-xs">{{
-              JSON.stringify(detail.new_values, null, 2)
-            }}</pre>
+            <pre
+              v-if="detail.new_values && Object.keys(detail.new_values).length > 0"
+              class="overflow-auto rounded bg-muted p-2 text-xs"
+            >{{ JSON.stringify(detail.new_values, null, 2) }}</pre>
+            <p v-else class="text-muted-foreground">
+              Sem alterações registradas.
+            </p>
           </div>
         </div>
       </DialogContent>

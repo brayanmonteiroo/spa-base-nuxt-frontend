@@ -1,20 +1,23 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   options: { label: string, value: string }[]
+  modelValue: string[]
 }>()
 
-const model = defineModel<string[]>({ default: () => [] })
+const emit = defineEmits<{
+  'update:modelValue': [value: string[]]
+}>()
 
 function isChecked(value: string): boolean {
-  return model.value.includes(value)
+  return props.modelValue.includes(value)
 }
 
 function toggle(value: string): void {
-  if (isChecked(value)) {
-    model.value = model.value.filter(item => item !== value)
-    return
-  }
-  model.value = [...model.value, value]
+  const next = isChecked(value)
+    ? props.modelValue.filter(item => item !== value)
+    : [...props.modelValue, value]
+
+  emit('update:modelValue', next)
 }
 </script>
 

@@ -1,5 +1,6 @@
 import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
+import { defineComponent, reactive } from 'vue'
 import TablePagination from '~/components/base/TablePagination.vue'
 import PageShell from '~/components/layout/PageShell.vue'
 import RoleChecklist from '~/components/roles/RoleChecklist.vue'
@@ -81,9 +82,46 @@ describe('componentes de domínio', () => {
       'user',
     ])
 
+    await wrapper.setProps({ modelValue: ['admin', 'user'] })
     await buttons[0]?.trigger('click')
     expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([
       'user',
     ])
+  })
+
+  it('RoleChecklist sincroniza com estado reactive do pai', async () => {
+    const Parent = defineComponent({
+      components: { RoleChecklist },
+      setup() {
+        const form = reactive({
+          roles: [] as string[],
+        })
+        return { form }
+      },
+      template: `
+        <RoleChecklist
+          :model-value="form.roles"
+          :options="[
+            { label: 'Administrador', value: 'Administrador' },
+            { label: 'Usuário', value: 'Usuário' },
+          ]"
+          @update:model-value="form.roles = $event"
+        />
+        <span data-testid="roles">{{ form.roles.join(',') }}</span>
+      `,
+    })
+
+    const wrapper = await mountSuspended(Parent, {
+      global: {
+        stubs: {
+          Checkbox: true,
+        },
+      },
+    })
+
+    const buttons = wrapper.findAll('button')
+    await buttons[0]?.trigger('click')
+
+    expect(wrapper.get('[data-testid="roles"]').text()).toBe('Administrador')
   })
 })

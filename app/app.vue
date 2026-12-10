@@ -49,7 +49,8 @@ const dir = computed(() =>
       </div>
 
       <Toaster
-        position="top-center"
+        position="bottom-center"
+        rich-colors
         :theme="(colorMode.preference as any) || 'system'"
       />
     </ConfigProvider>

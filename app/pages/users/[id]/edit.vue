@@ -111,7 +111,11 @@ onMounted(async () => {
         </template>
         <div class="grid gap-2 md:col-span-2">
           <Label>Perfis</Label>
-          <RolesRoleChecklist v-model="form.roles" :options="roleOptions" />
+          <RolesRoleChecklist
+            :model-value="form.roles"
+            :options="roleOptions"
+            @update:model-value="form.roles = $event"
+          />
         </div>
         <div class="flex gap-2 md:col-span-2">
           <Button :disabled="isSubmitting" @click="onSubmit">
