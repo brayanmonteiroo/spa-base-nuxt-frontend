@@ -93,7 +93,7 @@ onMounted(async () => {
           <Input id="email" v-model="form.email" type="email" />
         </div>
         <label class="flex items-center gap-2 text-sm md:col-span-2">
-          <Checkbox v-model:checked="changePassword" />
+          <Checkbox v-model="changePassword" />
           Alterar senha
         </label>
         <template v-if="changePassword">

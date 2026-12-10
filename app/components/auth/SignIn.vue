@@ -65,7 +65,7 @@ async function onSubmit(event: Event) {
       <PasswordInput id="password" v-model="password" />
     </div>
     <div class="flex items-center gap-2">
-      <Checkbox id="remember" v-model:checked="remember" />
+      <Checkbox id="remember" v-model="remember" />
       <Label for="remember">Lembrar-me</Label>
     </div>
     <Button type="submit" class="w-full" :disabled="isLoading">

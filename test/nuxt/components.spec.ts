@@ -3,7 +3,46 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, reactive } from 'vue'
 import TablePagination from '~/components/base/TablePagination.vue'
 import PageShell from '~/components/layout/PageShell.vue'
+import PermissionCatalogFields from '~/components/roles/PermissionCatalogFields.vue'
 import RoleChecklist from '~/components/roles/RoleChecklist.vue'
+
+/**
+ * Espelha o contrato do reka-ui CheckboxRoot: só `modelValue` / `update:modelValue`.
+ * Se o app ainda passar `checked`, o stub fica unchecked e o teste falha.
+ */
+const CheckboxStub = {
+  name: 'Checkbox',
+  props: {
+    modelValue: { type: [Boolean, String], default: undefined },
+  },
+  emits: ['update:modelValue'],
+  template: `
+    <button
+      type="button"
+      role="checkbox"
+      :aria-checked="modelValue === true ? 'true' : 'false'"
+      :data-state="modelValue === true ? 'checked' : 'unchecked'"
+      @click.stop="$emit('update:modelValue', modelValue !== true)"
+    />
+  `,
+}
+
+const catalogSections = [
+  {
+    key: 'admin',
+    label: 'Administração',
+    modules: [
+      {
+        key: 'users',
+        label: 'Usuários',
+        permissions: [
+          { name: 'users.view', label: 'Visualizar' },
+          { name: 'users.create', label: 'Cadastrar' },
+        ],
+      },
+    ],
+  },
+]
 
 describe('componentes de domínio', () => {
   it('PageShell renderiza título, descrição, ações e conteúdo', async () => {
@@ -57,6 +96,30 @@ describe('componentes de domínio', () => {
     ).toBe(true)
   })
 
+  it('RoleChecklist marca no checkbox os perfis já vindos do modelo', async () => {
+    const wrapper = await mountSuspended(RoleChecklist, {
+      props: {
+        options: [
+          { label: 'Administrador', value: 'Administrador' },
+          { label: 'Usuário', value: 'Usuário' },
+        ],
+        modelValue: ['Administrador'],
+      },
+      global: {
+        stubs: {
+          Checkbox: CheckboxStub,
+        },
+      },
+    })
+
+    const checks = wrapper.findAll('[role="checkbox"]')
+    expect(checks).toHaveLength(2)
+    expect(checks[0]?.attributes('aria-checked')).toBe('true')
+    expect(checks[0]?.attributes('data-state')).toBe('checked')
+    expect(checks[1]?.attributes('aria-checked')).toBe('false')
+    expect(checks[1]?.attributes('data-state')).toBe('unchecked')
+  })
+
   it('RoleChecklist alterna perfis no modelo', async () => {
     const wrapper = await mountSuspended(RoleChecklist, {
       props: {
@@ -68,12 +131,14 @@ describe('componentes de domínio', () => {
       },
       global: {
         stubs: {
-          Checkbox: true,
+          Checkbox: CheckboxStub,
         },
       },
     })
 
-    const buttons = wrapper.findAll('button')
+    const buttons = wrapper.findAll('button').filter(button =>
+      button.attributes('role') !== 'checkbox',
+    )
     expect(buttons).toHaveLength(2)
 
     await buttons[1]?.trigger('click')
@@ -114,14 +179,70 @@ describe('componentes de domínio', () => {
     const wrapper = await mountSuspended(Parent, {
       global: {
         stubs: {
-          Checkbox: true,
+          Checkbox: CheckboxStub,
         },
       },
     })
 
-    const buttons = wrapper.findAll('button')
-    await buttons[0]?.trigger('click')
+    const optionButtons = wrapper.findAll('button').filter(button =>
+      button.attributes('role') !== 'checkbox',
+    )
+    await optionButtons[0]?.trigger('click')
 
     expect(wrapper.get('[data-testid="roles"]').text()).toBe('Administrador')
+    expect(
+      wrapper.findAll('[role="checkbox"]')[0]?.attributes('aria-checked'),
+    ).toBe('true')
+  })
+
+  it('PermissionCatalogFields marca permissões já presentes no modelo', async () => {
+    const wrapper = await mountSuspended(PermissionCatalogFields, {
+      props: {
+        sections: catalogSections,
+        modelValue: ['users.view'],
+      },
+      global: {
+        stubs: {
+          Checkbox: CheckboxStub,
+        },
+      },
+    })
+
+    expect(wrapper.text()).toContain('Usuários')
+    expect(wrapper.text()).toContain('Visualizar')
+
+    const checks = wrapper.findAll('[role="checkbox"]')
+    expect(checks).toHaveLength(2)
+    expect(checks[0]?.attributes('aria-checked')).toBe('true')
+    expect(checks[1]?.attributes('aria-checked')).toBe('false')
+  })
+
+  it('PermissionCatalogFields emite inclusão e remoção via checkbox', async () => {
+    const wrapper = await mountSuspended(PermissionCatalogFields, {
+      props: {
+        sections: catalogSections,
+        modelValue: ['users.view'],
+      },
+      global: {
+        stubs: {
+          Checkbox: CheckboxStub,
+        },
+      },
+    })
+
+    const checks = wrapper.findAll('[role="checkbox"]')
+    await checks[1]?.trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([
+      'users.view',
+      'users.create',
+    ])
+
+    await wrapper.setProps({
+      modelValue: ['users.view', 'users.create'],
+    })
+    await checks[0]?.trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.at(-1)?.[0]).toEqual([
+      'users.create',
+    ])
   })
 })

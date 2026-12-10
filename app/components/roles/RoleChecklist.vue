@@ -32,7 +32,7 @@ function toggle(value: string): void {
       @click="toggle(option.value)"
     >
       <Checkbox
-        :checked="isChecked(option.value)"
+        :model-value="isChecked(option.value)"
         tabindex="-1"
         @click.prevent
       />

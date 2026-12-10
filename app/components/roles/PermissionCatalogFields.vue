@@ -49,8 +49,8 @@ function toggle(name: string, checked: boolean) {
             class="flex items-center gap-2 text-sm"
           >
             <Checkbox
-              :checked="isChecked(permission.name)"
-              @update:checked="(checked: boolean | 'indeterminate') => toggle(permission.name, checked === true)"
+              :model-value="isChecked(permission.name)"
+              @update:model-value="(checked: boolean | 'indeterminate') => toggle(permission.name, checked === true)"
             />
             {{ permission.label }}
           </label>
