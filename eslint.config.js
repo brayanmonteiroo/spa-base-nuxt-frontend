@@ -9,6 +9,8 @@ export default withNuxt(
         'skills-lock.json',
         '.output/**',
         '.data/**',
+        '.pnpm-store/**',
+        'coverage/**',
       ],
       rules: {
         // Allow trailing space in comments, for possible JSDoc formattings
@@ -29,6 +31,12 @@ export default withNuxt(
       files: ['**/utils/permissions.ts'],
       rules: {
         'ts/no-redeclare': 'off',
+      },
+    },
+    {
+      files: ['test/**/*.{ts,tsx}'],
+      rules: {
+        'test/prefer-lowercase-title': 'off',
       },
     },
   ),

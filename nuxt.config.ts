@@ -39,7 +39,7 @@ export default defineNuxtConfig({
     '@pinia/nuxt',
     '@nuxtjs/color-mode',
     '@nuxt/fonts',
-    // @nuxthub/core removed — not needed for this API-driven SPA
+    '@nuxt/test-utils/module',
   ],
 
   shadcn: {
